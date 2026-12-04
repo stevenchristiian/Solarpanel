@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Solar Rumah</title>
+<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Solar">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{
+  --bg:#f5f5f7;--card:#ffffff;--fg:#1d1d1f;--mut:#6e6e73;--line:rgba(0,0,0,.08);--fill:rgba(0,0,0,.05);
+  --sun:#FF9500;--home:#007AFF;--batt:#34C759;--grid:#AF52DE;--red:#FF3B30;
+  --r:22px;--rs:16px;color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#000;--card:#1c1c1e;--fg:#f5f5f7;--mut:#98989d;--line:rgba(255,255,255,.1);--fill:rgba(255,255,255,.08);
+  --sun:#FF9F0A;--home:#0A84FF;--batt:#30D158;--grid:#BF5AF2;--red:#FF453A}
+}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{font:100%/1.47 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg);
+  letter-spacing:-.01em;-webkit-font-smoothing:antialiased;padding-bottom:calc(2.5rem + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.bar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:.6rem;padding:calc(.7rem + env(safe-area-inset-top)) 1.25rem .7rem;
+  background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
+.bar::after{content:"";position:absolute;left:0;right:0;bottom:-14px;height:14px;pointer-events:none;background:linear-gradient(color-mix(in srgb,var(--bg) 60%,transparent),transparent)}
+.bar h1{font-size:1.0625rem;font-weight:600;letter-spacing:-.022em;flex:1}
+.live{display:inline-flex;align-items:center;gap:.4rem;font-size:.8125rem;color:var(--mut);font-variant-numeric:tabular-nums}
+.dot{width:.5rem;height:.5rem;border-radius:50%;background:var(--batt);box-shadow:0 0 0 3px color-mix(in srgb,var(--batt) 25%,transparent)}
+.dot.wait{background:var(--sun);box-shadow:0 0 0 3px color-mix(in srgb,var(--sun) 25%,transparent)}
+.dot.bad{background:var(--red);box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 25%,transparent)}
+.pill{border:0;background:var(--fill);border-radius:999px;padding:.4rem .85rem;font-size:.8125rem;font-weight:600;cursor:pointer;transition:transform .1s ease-out,opacity .1s ease-out}
+.pill:active,.btn:active{transform:scale(.96);opacity:.8}
+main{max-width:980px;margin:0 auto;padding:.5rem 1.25rem 0;display:flex;flex-direction:column;gap:2.25rem}
+.eyebrow{font-size:.8125rem;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
+.hero h2{font-size:clamp(2rem,7.5vw,3.25rem);line-height:1.04;letter-spacing:-.035em;font-weight:700;margin-top:.35rem}
+.hero p{font-size:1.0625rem;color:var(--mut);margin-top:.55rem;max-width:40rem;line-height:1.45}
+.hero p b{color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
+.hint{margin-top:.9rem;padding:.8rem 1rem;border-radius:var(--rs);background:color-mix(in srgb,var(--home) 11%,transparent);font-size:.9375rem;line-height:1.42;max-width:40rem}
+.hint.warn{background:color-mix(in srgb,var(--red) 13%,transparent)}
+.card{background:var(--card);border-radius:var(--r);padding:1.25rem;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:1rem}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+.tile{background:var(--card);border-radius:var(--rs);padding:1rem;min-width:0}
+.tl{display:flex;align-items:center;gap:.4rem;font-size:.8125rem;font-weight:600;color:var(--mut)}
+.sw{width:.55rem;height:.55rem;border-radius:50%;flex:none}
+.tv{font-size:clamp(1.75rem,6vw,2.25rem);line-height:1.05;letter-spacing:-.04em;font-weight:700;font-variant-numeric:tabular-nums;margin-top:.35rem;white-space:nowrap}
+.tv small{font-size:.9375rem;font-weight:600;color:var(--mut);letter-spacing:-.01em;margin-left:.15rem}
+.ts{font-size:.8125rem;color:var(--mut);margin-top:.15rem}
+.ts.bad{color:var(--red);font-weight:600}
+.ring-wrap{display:flex;align-items:center;justify-content:center;gap:1.25rem;flex-wrap:wrap}
+.flow svg{display:block;width:100%;max-width:380px;margin:0 auto;height:auto;overflow:visible}
+.flow .wire{stroke:var(--line);stroke-width:2.5;stroke-linecap:round;fill:none}
+.flow .live{stroke-width:2.5;stroke-linecap:round;stroke-dasharray:2 9;fill:none}
+@media (prefers-reduced-motion:no-preference){.flow .live{animation:fl 1.2s linear infinite}}
+@keyframes fl{to{stroke-dashoffset:-11}}
+.flow .hub{fill:var(--bg)}
+.flow .ring{fill:none;stroke-width:3}
+.flow .ico{font-size:19px;text-anchor:middle;dominant-baseline:central}
+.flow .v{fill:var(--fg);font-size:15px;font-weight:650;text-anchor:middle;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.flow .l{fill:var(--mut);font-size:11px;text-anchor:middle}
+.sechead{display:flex;align-items:flex-end;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin-bottom:1rem}
+.sechead h3{font-size:1.375rem;letter-spacing:-.028em;font-weight:700;line-height:1.2}
+.sub{font-size:.875rem;color:var(--mut);margin-top:.15rem}
+.seg{display:inline-flex;background:var(--fill);border-radius:10px;padding:2px;gap:2px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.seg button{border:0;background:transparent;border-radius:8px;padding:.35rem .75rem;font-size:.8125rem;font-weight:600;color:var(--mut);white-space:nowrap;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+@media (prefers-reduced-motion:no-preference){.seg button{transition:background .2s,color .2s}}
+.energy{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:.75rem}
+.split{margin-top:1rem}
+.split-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--fill)}
+.split-bar i{display:block;height:100%}
+@media (prefers-reduced-motion:no-preference){.split-bar i{transition:width .5s cubic-bezier(.2,.8,.2,1)}}
+.split-l{display:flex;justify-content:space-between;gap:1rem;margin-top:.5rem;font-size:.8125rem;color:var(--mut);font-variant-numeric:tabular-nums}
+.chart{position:relative;margin-top:.5rem;min-height:200px;touch-action:pan-y}
+.chart svg{display:block;width:100%;overflow:visible}
+.chart .gl{stroke:var(--line)}
+.chart .ax{fill:var(--mut);font-size:11px;font-variant-numeric:tabular-nums}
+.chart .ref{stroke:var(--mut);stroke-dasharray:3 4;opacity:.6}
+.legend{display:flex;flex-wrap:wrap;gap:1rem;font-size:.8125rem;color:var(--mut);margin-top:.4rem}
+.legend span{display:inline-flex;align-items:center;gap:.4rem}
+.tip{position:absolute;top:0;pointer-events:none;background:color-mix(in srgb,var(--card) 80%,transparent);-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);
+  border:1px solid var(--line);box-shadow:0 8px 28px rgba(0,0,0,.16);border-radius:12px;padding:.5rem .7rem;font-size:.8125rem;line-height:1.45;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:500;opacity:0}
+@media (prefers-reduced-motion:no-preference){.tip{transition:opacity .12s}}
+.tip b{display:block;color:var(--mut);font-weight:600}
+.list{background:var(--card);border-radius:var(--r);overflow:hidden}
+.row{display:grid;grid-template-columns:1fr auto;gap:.25rem 1rem;padding:.85rem 1.1rem;align-items:center}
+.row+.row{border-top:1px solid var(--line)}
+.row .d{font-weight:600;letter-spacing:-.015em}
+.row .m{font-size:.8125rem;color:var(--mut);font-variant-numeric:tabular-nums}
+.row .r{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.row .r small{display:block;font-size:.75rem;font-weight:500;color:var(--mut);letter-spacing:0}
+details.more{background:var(--card);border-radius:var(--r)}
+details.more summary{list-style:none;cursor:pointer;padding:1rem 1.25rem;font-weight:600;display:flex;justify-content:space-between;align-items:center;-webkit-tap-highlight-color:transparent}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::after{content:"";width:.5rem;height:.5rem;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg) translateY(-2px)}
+details.more[open] summary::after{transform:rotate(-135deg) translateY(-2px)}
+@media (prefers-reduced-motion:no-preference){details.more summary::after{transition:transform .25s cubic-bezier(.2,.8,.2,1)}}
+.more-b{padding:0 1.25rem 1.25rem;font-size:.9375rem;color:var(--mut);line-height:1.5}
+.more-b p+p{margin-top:.6rem}
+.more-b b{color:var(--fg)}
+.empty{color:var(--mut);text-align:center;padding:2.5rem 0;font-size:.9375rem}
+.gate{min-height:70vh;display:flex;flex-direction:column;justify-content:center;gap:1rem;max-width:22rem;margin:0 auto;text-align:center}
+.gate input{font:inherit;font-size:1rem;padding:.8rem 1rem;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);text-align:center}
+.btn{border:0;background:var(--home);color:#fff;font-weight:600;border-radius:999px;padding:.8rem 1.25rem;cursor:pointer;transition:transform .1s ease-out,opacity .1s ease-out}
+.err{color:var(--red);font-size:.875rem;font-weight:600}
+.sk{color:transparent!important;background:var(--fill);border-radius:8px}
+@media (prefers-reduced-transparency:reduce){.bar,.tip{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (prefers-contrast:more){.card,.tile,.list,details.more{outline:1px solid var(--fg)}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>Solar Rumah</h1>
+  <span class="live"><span class="dot wait" id="dot"></span><span id="liveText">Memuat…</span></span>
+  <button class="pill" id="refresh" type="button">Muat ulang</button>
+</header>
+
+<main id="app" hidden>
+  <section class="hero">
+    <div class="eyebrow">Sekarang · <span id="jam">—</span></div>
+    <h2 id="headline">—</h2>
+    <p id="lede">—</p>
+    <p class="hint" id="hintHold" hidden>Baterai ditahan di 100% sampai jam 17.00 (setelan Use Time), jadi kekurangan daya siang ini diambil dari PLN. Mulai 17.00 baterai yang menyuplai rumah.</p>
+    <p class="hint" id="hintNight" hidden>Rumah sedang disuplai baterai. Batas bawahnya 15%, setelah itu PLN mengambil alih.</p>
+    <p class="hint" id="hintEmpty" hidden>Baterai sudah di batas bawah 15%, jadi rumah sekarang memakai PLN sampai panel menyala besok pagi.</p>
+    <p class="hint warn" id="hintHot" hidden>Suhu inverter di atas 70 °C. Kurangi beban besar dan pastikan ventilasi tidak terhalang.</p>
+  </section>
+
+  <section class="grid2">
+    <div class="card flow" id="flow"></div>
+    <div class="tiles">
+      <div class="tile"><div class="tl"><i class="sw" style="background:var(--sun)"></i>Panel surya</div><div class="tv"><span id="vPv">—</span><small>W</small></div><div class="ts">puncak ±5.000 W</div></div>
+      <div class="tile"><div class="tl"><i class="sw" style="background:var(--home)"></i>Rumah</div><div class="tv"><span id="vLoad">—</span><small>W</small></div><div class="ts">beban sekarang</div></div>
+      <div class="tile"><div class="tl"><i class="sw" style="background:var(--batt)"></i>Baterai</div><div class="tv"><span id="vSoc">—</span><small>%</small></div><div class="ts" id="sBatt">—</div></div>
+      <div class="tile"><div class="tl"><i class="sw" style="background:var(--grid)"></i>PLN</div><div class="tv"><span id="vGrid">—</span><small>W</small></div><div class="ts" id="sGrid">—</div></div>
+      <div class="tile"><div class="tl">Isi baterai</div><div class="tv"><span id="vKwh">—</span><small>kWh</small></div><div class="ts">dari 14,3 kWh</div></div>
+      <div class="tile"><div class="tl">Suhu inverter</div><div class="tv"><span id="vTemp">—</span><small>°C</small></div><div class="ts" id="sTemp">—</div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sechead">
+      <div><h3>Energi</h3><p class="sub">Dihitung sendiri dari daya tiap 5 menit, bukan dari angka kWh aplikasi.</p></div>
+      <div class="seg" id="daySeg" role="group" aria-label="Pilih hari"></div>
+    </div>
+    <div class="energy">
+      <div class="tile"><div class="tl"><i class="sw" style="background:var(--sun)"></i>Produksi panel</div><div class="tv"><span id="ePv">—</span><small>kWh</small></div></div>
+      <div class="tile"><div class="tl"><i class="sw" style="background:var(--home)"></i>Dipakai rumah</div><div class="tv"><span id="eLoad">—</span><small>kWh</small></div></div>
+      <div class="tile"><div class="tl"><i class="sw" style="background:var(--grid)"></i>Dari PLN</div><div class="tv"><span id="eGrid">—</span><small>kWh</small></div></div>
+      <div class="tile"><div class="tl"><i class="sw" style="background:var(--batt)"></i>Hemat</div><div class="tv"><small style="margin:0 .15rem 0 0">Rp</small><span id="eSave">—</span></div><div class="ts" id="eSaveNote">—</div></div>
+    </div>
+    <div class="card split">
+      <div class="tl">Listrik rumah datang dari</div>
+      <div class="split-bar" style="margin-top:.6rem"><i id="spSolar" style="background:var(--batt);width:0"></i><i id="spPln" style="background:var(--grid);width:0"></i></div>
+      <div class="split-l"><span id="spSolarL">Solar + baterai —</span><span id="spPlnL">PLN —</span></div>
+      <p class="sub" id="eNote" style="margin-top:.75rem">—</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="sechead" style="margin-bottom:0"><div><h3 style="font-size:1.0625rem">Daya hari ini</h3></div></div>
+    <div class="legend"><span><i class="sw" style="background:var(--sun)"></i>Panel</span><span><i class="sw" style="background:var(--home)"></i>Rumah</span><span><i class="sw" style="background:var(--grid)"></i>PLN</span></div>
+    <div class="chart" id="cPower"></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card"><h3 style="font-size:1.0625rem;letter-spacing:-.02em">Isi baterai</h3><p class="sub">Garis putus-putus: batas bawah 15%.</p><div class="chart" id="cSoc"></div></div>
+    <div class="card"><h3 style="font-size:1.0625rem;letter-spacing:-.02em">Suhu inverter</h3><p class="sub">Titik merah: di atas 70 °C.</p><div class="chart" id="cTemp"></div></div>
+  </section>
+
+  <section>
+    <div class="sechead"><div><h3>7 hari terakhir</h3><p class="sub">Produksi panel dan pemakaian PLN per hari.</p></div></div>
+    <div class="card"><div class="chart" id="cDays" style="min-height:180px"></div></div>
+    <div class="list" id="dayList" style="margin-top:1rem"></div>
+  </section>
+
+  <details class="more">
+    <summary>Cara menghitung</summary>
+    <div class="more-b">
+      <p>Inverter mengirim bacaan daya (watt) tiap 5 menit: panel, rumah, PLN, dan baterai. Untuk setiap jeda 5 menit, <b>rata-rata daya dua bacaan × lama jeda</b> = energi (kWh). Semua jeda dalam sehari dijumlahkan. Jeda lebih dari 20 menit tidak dihitung supaya data yang bolong tidak ditebak.</p>
+      <p><b>Hemat</b> = (energi dipakai rumah − energi dari PLN) × Rp 2.250/kWh. Energi yang masih tersimpan di baterai baru dihitung hemat setelah dipakai.</p>
+      <p>Cek kewajaran: panel + PLN harus kira-kira sama dengan rumah + yang masuk baterai. Selisih sekitar 5% itu rugi-rugi inverter dan baterai.</p>
+    </div>
+  </details>
+</main>
+
+<div class="gate" id="gate" hidden>
+  <h2 style="font-size:1.75rem;letter-spacing:-.03em">Solar Rumah</h2>
+  <p class="sub">Masukkan kunci akses untuk melihat data.</p>
+  <input id="keyIn" type="password" autocomplete="current-password" placeholder="Kunci akses" aria-label="Kunci akses">
+  <button class="btn" id="keyBtn" type="button">Buka</button>
+  <p class="err" id="keyErr" hidden>Kunci salah.</p>
+</div>
+
+<script>
+(function () {
+  const API = 'https://bwijmknrnahpioovksvd.supabase.co/functions/v1/solar-data';
+  const KAP = 14.3, FLOOR = 15, TEMP_MAX = 70;
+  const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  const BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const $ = (id) => document.getElementById(id);
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const fmt = (v) => v == null ? '—' : Math.round(v).toLocaleString('id-ID');
+  const kwh = (v) => v == null ? '—' : v.toLocaleString('id-ID', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+  const dec = (v) => v == null ? '—' : String(Math.round(v * 10) / 10).replace('.', ',');
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.append(e); return e; };
+  let data = null, selDay = null, key = null;
+
+  // kunci akses: ?k=... sekali, lalu disimpan di HP ini
+  try {
+    const u = new URL(location.href);
+    const k = u.searchParams.get('k');
+    if (k) { localStorage.setItem('solarKey', k); u.searchParams.delete('k'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
+    key = localStorage.getItem('solarKey');
+  } catch (e) { key = new URL(location.href).searchParams.get('k'); }
+
+  function dayLabel(iso, short) {
+    const d = new Date(iso + 'T12:00:00+08:00');
+    const now = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+    const yest = new Date(Date.now() + 8 * 3600e3 - 864e5).toISOString().slice(0, 10);
+    if (iso === now) return 'Hari ini';
+    if (iso === yest) return 'Kemarin';
+    return short ? HARI[d.getUTCDay()].slice(0, 3) + ' ' + d.getUTCDate() : HARI[d.getUTCDay()] + ', ' + d.getUTCDate() + ' ' + BLN[d.getUTCMonth()];
+  }
+
+  async function load() {
+    $('dot').className = 'dot wait';
+    try {
+      let j;
+      if (window.__SAMPLE) j = window.__SAMPLE;
+      else {
+        const r = await fetch(API + '?days=7', {headers: {'x-view-key': key || ''}, cache: 'no-store'});
+        if (r.status === 403) { showGate(true); return; }
+        j = await r.json();
+      }
+      if (!j.ok) throw new Error(j.error || 'Gagal');
+      data = j;
+      if (!selDay || !data.perHari.some((d) => d.hari === selDay)) selDay = data.perHari[0] ? data.perHari[0].hari : null;
+      $('gate').hidden = true; $('app').hidden = false;
+      render();
+    } catch (e) {
+      $('dot').className = 'dot bad';
+      $('liveText').textContent = 'Gagal memuat';
+    }
+  }
+
+  function showGate(wrong) {
+    $('app').hidden = true; $('gate').hidden = false;
+    $('keyErr').hidden = !wrong || !key;
+    $('dot').className = 'dot bad'; $('liveText').textContent = 'Butuh kunci';
+  }
+
+  function render() {
+    const s = data.sekarang;
+    const ageMin = s ? (Date.now() - s.ms) / 60000 : 1e9;
+    $('dot').className = 'dot' + (ageMin > 20 ? ' bad' : '');
+    $('liveText').textContent = s ? (ageMin > 20 ? 'Terakhir ' : 'Live · ') + s.jam : 'Belum ada data';
+    if (s) renderNow(s);
+    renderEnergy();
+    renderCharts();
+    renderDays();
+  }
+
+  function renderNow(s) {
+    $('jam').textContent = (s.hari === new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10) ? '' : dayLabel(s.hari) + ', ') + s.jam.replace(':', '.');
+    const pv = s.pv || 0, load = s.load || 0, grid = s.grid || 0, batt = s.batt || 0, hr = +s.jam.slice(0, 2);
+    let h = 'Sistem siaga';
+    if (grid > 100 && pv < 50) h = 'Rumah memakai listrik PLN';
+    else if (grid > 100) h = 'Panel dibantu PLN';
+    else if (pv > 50 && batt > 50) h = 'Panel menyuplai rumah dan mengisi baterai';
+    else if (pv > 50 && pv >= load) h = 'Rumah jalan dari panel surya';
+    else if (batt < -50 && pv > 50) h = 'Panel dan baterai menyuplai rumah';
+    else if (batt < -50) h = 'Rumah jalan dari baterai';
+    $('headline').textContent = h;
+    const lede = $('lede'); lede.replaceChildren();
+    const b = (t) => { const x = document.createElement('b'); x.textContent = t; return x; };
+    lede.append('Panel ', b(fmt(pv) + ' W'), ', rumah memakai ', b(fmt(load) + ' W'), ', baterai terisi ', b(fmt(s.soc) + '%'), '.');
+    $('hintHold').hidden = !(hr >= 5 && hr < 17 && s.soc >= 99 && grid > 100);
+    $('hintNight').hidden = !((hr >= 17 || hr < 5) && batt < -50);
+    $('hintEmpty').hidden = !((hr >= 17 || hr < 7) && s.soc != null && s.soc <= FLOOR + 1 && grid > 100);
+    $('hintHot').hidden = !(s.temp != null && s.temp > TEMP_MAX);
+    $('vPv').textContent = fmt(pv);
+    $('vLoad').textContent = fmt(load);
+    $('vSoc').textContent = fmt(s.soc);
+    $('sBatt').textContent = batt > 20 ? 'mengisi ' + fmt(batt) + ' W' : batt < -20 ? 'dipakai ' + fmt(-batt) + ' W' : 'diam';
+    $('vGrid').textContent = fmt(Math.abs(grid));
+    $('sGrid').textContent = grid > 30 ? 'masuk ke rumah' : grid < -20 ? 'keluar ke PLN' : 'hampir nol';
+    $('vKwh').textContent = s.soc == null ? '—' : dec(KAP * s.soc / 100);
+    $('vTemp').textContent = dec(s.temp);
+    const t = s.temp;
+    $('sTemp').textContent = t == null ? '—' : t > 75 ? 'terlalu panas' : t > TEMP_MAX ? 'tinggi, kurangi beban' : t >= 60 ? 'normal saat beban' : 'adem';
+    $('sTemp').className = 'ts' + (t != null && t > TEMP_MAX ? ' bad' : '');
+    drawFlow(s);
+  }
+
+  function drawFlow(s) {
+    const box = $('flow'); box.replaceChildren();
+    const pv = s.pv || 0, load = s.load || 0, batt = s.batt || 0, grid = s.grid || 0;
+    const svg = el('svg', {viewBox: '0 0 320 290', role: 'img', 'aria-label': 'Aliran daya: panel ' + fmt(pv) + ' W, rumah ' + fmt(load) + ' W, baterai ' + fmt(batt) + ' W, PLN ' + fmt(grid) + ' W'}, box);
+    const P = {pv: [160, 44], inv: [160, 148], load: [276, 148], batt: [160, 252], grid: [44, 148]};
+    [['pv', 'inv', pv > 20, true, 'var(--sun)'], ['inv', 'load', load > 20, true, 'var(--home)'], ['inv', 'batt', Math.abs(batt) > 20, batt > 0, 'var(--batt)'], ['grid', 'inv', Math.abs(grid) > 20, grid > 0, 'var(--grid)']].forEach(([a, b, on, fwd, c]) => {
+      const [x1, y1] = P[a], [x2, y2] = P[b];
+      el('line', {class: 'wire', x1, y1, x2, y2}, svg);
+      if (on) { const q = fwd ? [x1, y1, x2, y2] : [x2, y2, x1, y1]; el('line', {class: 'live', x1: q[0], y1: q[1], x2: q[2], y2: q[3], style: 'stroke:' + c}, svg); }
+    });
+    const node = (k, ico, c, on) => {
+      const [x, y] = P[k];
+      el('circle', {class: 'hub', cx: x, cy: y, r: 26}, svg);
+      if (c) el('circle', {class: 'ring', cx: x, cy: y, r: 26, style: 'stroke:' + c + ';opacity:' + (on ? 1 : .25)}, svg);
+      const t = el('text', {class: 'ico', x, y}, svg); t.textContent = ico;
+    };
+    const lab = (x, y, v, l) => { const a = el('text', {class: 'v', x, y}, svg); a.textContent = v; const b = el('text', {class: 'l', x, y: y + 15}, svg); b.textContent = l; };
+    node('pv', '☀️', 'var(--sun)', pv > 20); node('load', '🏠', 'var(--home)', load > 20); node('grid', '⚡', 'var(--grid)', Math.abs(grid) > 20); node('batt', '🔋', 'var(--batt)', Math.abs(batt) > 20); node('inv', '⚙️', null, true);
+    lab(232, 40, fmt(pv) + ' W', 'Panel');
+    lab(276, 196, fmt(load) + ' W', 'Rumah');
+    lab(44, 196, fmt(Math.abs(grid)) + ' W', grid > 20 ? 'Dari PLN' : grid < -20 ? 'Ke PLN' : 'PLN');
+    lab(238, 248, fmt(Math.abs(batt)) + ' W', (s.soc != null ? fmt(s.soc) + '% · ' : '') + (batt > 20 ? 'mengisi' : batt < -20 ? 'dipakai' : 'baterai'));
+  }
+
+  function renderEnergy() {
+    const seg = $('daySeg'); seg.replaceChildren();
+    data.perHari.forEach((d) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = dayLabel(d.hari, true);
+      b.setAttribute('aria-pressed', String(d.hari === selDay));
+      b.addEventListener('pointerdown', () => { if (selDay !== d.hari) { selDay = d.hari; renderEnergy(); } });
+      b.addEventListener('click', () => { if (selDay !== d.hari) { selDay = d.hari; renderEnergy(); } });
+      seg.append(b);
+    });
+    const d = data.perHari.find((x) => x.hari === selDay);
+    $('ePv').textContent = d ? kwh(d.pv) : '—';
+    $('eLoad').textContent = d ? kwh(d.rumah) : '—';
+    $('eGrid').textContent = d ? kwh(d.pln) : '—';
+    $('eSave').textContent = d ? fmt(d.hemat) : '—';
+    $('eSaveNote').textContent = d ? kwh(d.dariSolar) + ' kWh × Rp ' + data.tarif.toLocaleString('id-ID') : '—';
+    const solarPct = d && d.rumah > 0 ? Math.round(d.dariSolar / d.rumah * 100) : 0;
+    requestAnimationFrame(() => { $('spSolar').style.width = solarPct + '%'; $('spPln').style.width = (d && d.rumah > 0 ? 100 - solarPct : 0) + '%'; });
+    $('spSolarL').textContent = 'Solar + baterai ' + solarPct + '%';
+    $('spPlnL').textContent = 'PLN ' + (d && d.rumah > 0 ? 100 - solarPct : 0) + '%';
+    let note = '—';
+    if (d) {
+      const parts = [];
+      if (d.cas > 0.05) parts.push('masuk baterai ' + kwh(d.cas) + ' kWh');
+      if (d.dipakai > 0.05) parts.push('baterai dipakai ' + kwh(d.dipakai) + ' kWh');
+      const loss = d.pv + d.pln + d.dipakai - d.rumah - d.cas - d.ekspor;
+      note = (parts.length ? 'Hari itu ' + parts.join(', ') + '. ' : '') + 'Selisih masuk vs keluar ' + kwh(Math.max(0, loss)) + ' kWh (rugi-rugi inverter dan baterai).';
+      if (d.jamData < 23) note += ' Data baru ' + dec(d.jamData) + ' jam, angka masih bertambah.';
+    }
+    $('eNote').textContent = note;
+  }
+
+  // grafik garis
+  function line(box, pts, series, opt) {
+    box.replaceChildren();
+    const rows = pts.filter((p) => series.some((s) => s.get(p) != null));
+    if (!rows.length) { const e = document.createElement('p'); e.className = 'empty'; e.textContent = opt.empty; box.append(e); return; }
+    const W = Math.max(260, box.clientWidth), H = opt.h || 200, m = {t: 10, r: 6, b: 22, l: 34};
+    const tm = (p) => { const [a, b] = p.t.split(':'); return +a * 60 + +b; };
+    const x0 = 0, x1 = 24 * 60;
+    let lo = opt.min != null ? opt.min : 0, hi = opt.max != null ? opt.max : 0;
+    if (opt.max == null) rows.forEach((p) => series.forEach((s) => { const v = s.get(p); if (v != null) hi = Math.max(hi, v); }));
+    if (opt.ref != null) hi = Math.max(hi, opt.ref + 5);
+    const step = opt.step || (hi > 3000 ? 1000 : hi > 1200 ? 500 : hi > 300 ? 200 : hi > 60 ? 20 : 10);
+    hi = Math.ceil(hi / step) * step || step;
+    const X = (v) => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r);
+    const Y = (v) => H - m.b - (v - lo) / (hi - lo) * (H - m.t - m.b);
+    const svg = el('svg', {width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': opt.label}, box);
+    for (let v = lo; v <= hi + 1e-9; v += step) {
+      el('line', {class: 'gl', x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v)}, svg);
+      const t = el('text', {class: 'ax', x: m.l - 6, y: Y(v) + 4, 'text-anchor': 'end'}, svg); t.textContent = v >= 1000 ? (v / 1000).toLocaleString('id-ID') + 'k' : v;
+    }
+    [0, 6, 12, 18, 24].forEach((hh) => { const t = el('text', {class: 'ax', x: X(hh * 60), y: H - 5, 'text-anchor': hh === 0 ? 'start' : hh === 24 ? 'end' : 'middle'}, svg); t.textContent = String(hh).padStart(2, '0') + '.00'; });
+    if (opt.ref != null) el('line', {class: 'ref', x1: m.l, x2: W - m.r, y1: Y(opt.ref), y2: Y(opt.ref)}, svg);
+    series.forEach((s, i) => {
+      const ps = rows.filter((p) => s.get(p) != null);
+      let d = '', segs = [], cur = [];
+      ps.forEach((p, k) => { if (k && tm(p) - tm(ps[k - 1]) > 20) { segs.push(cur); cur = []; } cur.push(p); });
+      segs.push(cur);
+      segs.forEach((sg) => { sg.forEach((p, k) => { d += (k ? 'L' : 'M') + X(tm(p)).toFixed(1) + ' ' + Y(s.get(p)).toFixed(1); }); });
+      if (s.area) {
+        const gid = 'g' + Math.random().toString(36).slice(2, 7);
+        const lg = el('linearGradient', {id: gid, x1: 0, x2: 0, y1: 0, y2: 1}, el('defs', {}, svg));
+        el('stop', {offset: '0%', style: 'stop-color:' + s.color + ';stop-opacity:.3'}, lg);
+        el('stop', {offset: '100%', style: 'stop-color:' + s.color + ';stop-opacity:0'}, lg);
+        segs.forEach((sg) => { if (sg.length < 2) return; let a = 'M' + X(tm(sg[0])) + ' ' + Y(lo); sg.forEach((p) => { a += 'L' + X(tm(p)).toFixed(1) + ' ' + Y(s.get(p)).toFixed(1); }); a += 'L' + X(tm(sg[sg.length - 1])) + ' ' + Y(lo) + 'Z'; el('path', {d: a, fill: 'url(#' + gid + ')'}, svg); });
+      }
+      el('path', {d, fill: 'none', style: 'stroke:' + s.color, 'stroke-width': 2.25, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'}, svg);
+      if (opt.crit != null) ps.filter((p) => s.get(p) > opt.crit).forEach((p) => el('circle', {cx: X(tm(p)), cy: Y(s.get(p)), r: 3.5, style: 'fill:var(--red)'}, svg));
+    });
+    const rule = el('line', {x1: 0, x2: 0, y1: m.t, y2: H - m.b, style: 'stroke:var(--mut);opacity:0'}, svg);
+    const dots = series.map((s) => el('circle', {r: 4.5, style: 'fill:' + s.color + ';stroke:var(--card);stroke-width:2;opacity:0'}, svg));
+    const tip = document.createElement('div'); tip.className = 'tip'; box.append(tip);
+    const move = (ev) => {
+      const rect = svg.getBoundingClientRect();
+      const mx = (ev.clientX - rect.left) / rect.width * W;
+      const tt = x0 + (mx - m.l) / (W - m.l - m.r) * (x1 - x0);
+      let best = rows[0]; rows.forEach((p) => { if (Math.abs(tm(p) - tt) < Math.abs(tm(best) - tt)) best = p; });
+      const px = X(tm(best));
+      rule.setAttribute('x1', px); rule.setAttribute('x2', px); rule.style.opacity = .35;
+      tip.replaceChildren(); const hd = document.createElement('b'); hd.textContent = best.t.replace(':', '.'); tip.append(hd);
+      series.forEach((s, i) => {
+        const v = s.get(best);
+        if (v == null) { dots[i].style.opacity = 0; return; }
+        dots[i].setAttribute('cx', px); dots[i].setAttribute('cy', Y(v)); dots[i].style.opacity = 1;
+        const r = document.createElement('div'); const c = document.createElement('span'); c.style.color = s.color; c.textContent = '● ';
+        r.append(c, s.label + ' ' + (s.dec ? dec(v) : fmt(v)) + ' ' + s.unit); tip.append(r);
+      });
+      tip.style.opacity = 1;
+      const tw = tip.offsetWidth, bw = box.clientWidth, pxs = px / W * bw;
+      tip.style.left = (pxs + 12 + tw > bw ? Math.max(0, pxs - tw - 12) : pxs + 12) + 'px';
+    };
+    const hide = () => { tip.style.opacity = 0; rule.style.opacity = 0; dots.forEach((d) => { d.style.opacity = 0; }); };
+    svg.addEventListener('pointerdown', move); svg.addEventListener('pointermove', move); svg.addEventListener('pointerleave', hide);
+  }
+
+  function renderCharts() {
+    const pts = data.hariIni || [];
+    const g = (k) => (p) => p[k];
+    line($('cPower'), pts, [
+      {get: g('pv'), label: 'Panel', unit: 'W', color: 'var(--sun)', area: true},
+      {get: g('load'), label: 'Rumah', unit: 'W', color: 'var(--home)'},
+      {get: (p) => p.grid == null ? null : Math.max(0, p.grid), label: 'PLN', unit: 'W', color: 'var(--grid)'}
+    ], {h: 230, label: 'Grafik daya panel, rumah dan PLN hari ini', empty: 'Belum ada data hari ini.'});
+    line($('cSoc'), pts, [{get: g('soc'), label: 'Baterai', unit: '%', color: 'var(--batt)', area: true}], {min: 0, max: 100, step: 25, ref: FLOOR, h: 180, label: 'Grafik isi baterai hari ini', empty: 'Belum ada data baterai.'});
+    line($('cTemp'), pts, [{get: g('temp'), label: 'Suhu', unit: '°C', color: 'var(--sun)', dec: true}], {min: 30, step: 10, ref: TEMP_MAX, crit: TEMP_MAX, h: 180, label: 'Grafik suhu inverter hari ini', empty: 'Data suhu terkumpul mulai sore ini.'});
+  }
+
+  function renderDays() {
+    const box = $('cDays'); box.replaceChildren();
+    const days = data.perHari.slice().reverse();
+    if (!days.length) { box.innerHTML = '<p class="empty">Belum ada data.</p>'; return; }
+    const W = Math.max(260, box.clientWidth), H = 180, m = {t: 10, r: 4, b: 24, l: 30};
+    let hi = 0; days.forEach((d) => { hi = Math.max(hi, d.pv, d.pln); });
+    const step = hi > 20 ? 10 : 5; hi = Math.ceil(hi / step) * step || step;
+    const svg = el('svg', {width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Produksi panel dan pemakaian PLN per hari'}, box);
+    const Y = (v) => H - m.b - v / hi * (H - m.t - m.b);
+    for (let v = 0; v <= hi; v += step) { el('line', {class: 'gl', x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v)}, svg); const t = el('text', {class: 'ax', x: m.l - 6, y: Y(v) + 4, 'text-anchor': 'end'}, svg); t.textContent = v; }
+    const slot = (W - m.l - m.r) / 7, bw = Math.min(16, slot / 3);
+    days.slice(-7).forEach((d, i) => {
+      const cx = m.l + slot * (i + .5 + (7 - Math.min(7, days.length)));
+      const r1 = el('rect', {x: cx - bw - 1, y: Y(d.pv), width: bw, height: Math.max(0, Y(0) - Y(d.pv)), rx: 4, style: 'fill:var(--sun)'}, svg);
+      const r2 = el('rect', {x: cx + 1, y: Y(d.pln), width: bw, height: Math.max(0, Y(0) - Y(d.pln)), rx: 4, style: 'fill:var(--grid)'}, svg);
+      const t = el('text', {class: 'ax', x: cx, y: H - 6, 'text-anchor': 'middle'}, svg); t.textContent = dayLabel(d.hari, true).replace('Hari ini', 'Ini').replace('Kemarin', 'Kmrn');
+      [r1, r2].forEach((r, k) => { const tt = el('title', {}, r); tt.textContent = (k ? 'PLN ' + kwh(d.pln) : 'Panel ' + kwh(d.pv)) + ' kWh'; });
+    });
+    const lg = document.createElement('div'); lg.className = 'legend';
+    lg.innerHTML = '<span><i class="sw" style="background:var(--sun)"></i>Produksi panel (kWh)</span><span><i class="sw" style="background:var(--grid)"></i>Dari PLN (kWh)</span>';
+    box.append(lg);
+    const list = $('dayList'); list.replaceChildren();
+    data.perHari.forEach((d) => {
+      const row = document.createElement('div'); row.className = 'row';
+      const l = document.createElement('div');
+      const a = document.createElement('div'); a.className = 'd'; a.textContent = dayLabel(d.hari);
+      const b = document.createElement('div'); b.className = 'm'; b.textContent = 'Panel ' + kwh(d.pv) + ' · Rumah ' + kwh(d.rumah) + ' · PLN ' + kwh(d.pln) + ' kWh';
+      l.append(a, b);
+      const r = document.createElement('div'); r.className = 'r'; r.textContent = 'Rp ' + fmt(d.hemat);
+      const sm = document.createElement('small'); sm.textContent = 'hemat'; r.append(sm);
+      row.append(l, r); list.append(row);
+    });
+  }
+
+  $('refresh').addEventListener('click', load);
+  $('keyBtn').addEventListener('click', () => { const v = $('keyIn').value.trim(); if (!v) return; key = v; try { localStorage.setItem('solarKey', v); } catch (e) {} load(); });
+  $('keyIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('keyBtn').click(); });
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (data) { renderCharts(); renderDays(); } }, 150); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+  setInterval(() => { if (!document.hidden) load(); }, 60000);
+  if (!key && !window.__SAMPLE) showGate(false); else load();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
