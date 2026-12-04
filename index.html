@@ -38,7 +38,13 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;touch-
 .dot.wait{background:var(--sun);box-shadow:0 0 0 3px color-mix(in srgb,var(--sun) 25%,transparent)}
 .dot.bad{background:var(--red);box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 25%,transparent)}
 .pill{border:0;background:var(--fill);border-radius:999px;padding:.4rem .85rem;font-size:.8125rem;font-weight:600;cursor:pointer;transition:transform .1s ease-out,opacity .1s ease-out}
-.pill:active,.btn:active{transform:scale(.96);opacity:.8}
+.pill:active,.btn:active,.pill.press{transform:scale(.94);opacity:.7}
+.pill{min-width:6.5rem;display:inline-flex;align-items:center;justify-content:center;gap:.35rem}
+.pill[disabled]{opacity:.6}
+.pill.done{background:color-mix(in srgb,var(--batt) 18%,transparent);color:var(--batt)}
+.spin{width:.8rem;height:.8rem;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;display:inline-block}
+@media (prefers-reduced-motion:no-preference){.spin{animation:sp .7s linear infinite}}
+@keyframes sp{to{transform:rotate(360deg)}}
 main{max-width:980px;margin:0 auto;padding:.5rem 1.25rem 0;display:flex;flex-direction:column;gap:2.25rem}
 .eyebrow{font-size:.8125rem;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
 .hero h2{font-size:clamp(2rem,7.5vw,3.25rem);line-height:1.04;letter-spacing:-.035em;font-weight:700;margin-top:.35rem}
@@ -56,6 +62,7 @@ main{max-width:980px;margin:0 auto;padding:.5rem 1.25rem 0;display:flex;flex-dir
 .tv small{font-size:.9375rem;font-weight:600;color:var(--mut);letter-spacing:-.01em;margin-left:.15rem}
 .ts{font-size:.8125rem;color:var(--mut);margin-top:.15rem}
 .ts.bad{color:var(--red);font-weight:600}
+.ts.eta{color:var(--fg);font-weight:600;margin-top:.1rem}
 .ring-wrap{display:flex;align-items:center;justify-content:center;gap:1.25rem;flex-wrap:wrap}
 .flow svg{display:block;width:100%;max-width:380px;margin:0 auto;height:auto;overflow:visible}
 .flow .wire{stroke:var(--line);stroke-width:2.5;stroke-linecap:round;fill:none}
@@ -140,7 +147,7 @@ details.more[open] summary::after{transform:rotate(-135deg) translateY(-2px)}
     <div class="tiles">
       <div class="tile"><div class="tl"><i class="sw" style="background:var(--sun)"></i>Panel surya</div><div class="tv"><span id="vPv">—</span><small>W</small></div><div class="ts">puncak ±5.000 W</div></div>
       <div class="tile"><div class="tl"><i class="sw" style="background:var(--home)"></i>Rumah</div><div class="tv"><span id="vLoad">—</span><small>W</small></div><div class="ts">beban sekarang</div></div>
-      <div class="tile"><div class="tl"><i class="sw" style="background:var(--batt)"></i>Baterai</div><div class="tv"><span id="vSoc">—</span><small>%</small></div><div class="ts" id="sBatt">—</div></div>
+      <div class="tile"><div class="tl"><i class="sw" style="background:var(--batt)"></i>Baterai</div><div class="tv"><span id="vSoc">—</span><small>%</small></div><div class="ts" id="sBatt">—</div><div class="ts eta" id="sBattEta" hidden>—</div></div>
       <div class="tile"><div class="tl"><i class="sw" style="background:var(--grid)"></i>PLN</div><div class="tv"><span id="vGrid">—</span><small>W</small></div><div class="ts" id="sGrid">—</div></div>
       <div class="tile"><div class="tl">Isi baterai</div><div class="tv"><span id="vKwh">—</span><small>kWh</small></div><div class="ts">dari 14,3 kWh</div></div>
       <div class="tile"><div class="tl">Suhu inverter</div><div class="tv"><span id="vTemp">—</span><small>°C</small></div><div class="ts" id="sTemp">—</div></div>
@@ -240,7 +247,7 @@ details.more[open] summary::after{transform:rotate(-135deg) translateY(-2px)}
       if (window.__SAMPLE) j = window.__SAMPLE;
       else {
         const r = await fetch(API + '?days=7', {headers: {'x-view-key': key || ''}, cache: 'no-store'});
-        if (r.status === 403) { showGate(true); return; }
+        if (r.status === 403) { showGate(true); return false; }
         j = await r.json();
       }
       if (!j.ok) throw new Error(j.error || 'Gagal');
@@ -248,9 +255,11 @@ details.more[open] summary::after{transform:rotate(-135deg) translateY(-2px)}
       if (!selDay || !data.perHari.some((d) => d.hari === selDay)) selDay = data.perHari[0] ? data.perHari[0].hari : null;
       $('gate').hidden = true; $('app').hidden = false;
       render();
+      return true;
     } catch (e) {
       $('dot').className = 'dot bad';
       $('liveText').textContent = 'Gagal memuat';
+      return false;
     }
   }
 
@@ -293,6 +302,19 @@ details.more[open] summary::after{transform:rotate(-135deg) translateY(-2px)}
     $('vLoad').textContent = fmt(load);
     $('vSoc').textContent = fmt(s.soc);
     $('sBatt').textContent = batt > 20 ? 'mengisi ' + fmt(batt) + ' W' : batt < -20 ? 'dipakai ' + fmt(-batt) + ' W' : 'diam';
+    // estimasi: habis (sampai batas 15%) kalau dipakai, penuh kalau dicas, dari daya saat ini
+    const eta = $('sBattEta');
+    const dur = (h) => { const tot = Math.round(h * 60), j = Math.floor(tot / 60), mn = tot % 60; return (j ? j + ' jam ' : '') + (mn || !j ? mn + ' mnt' : '').trim(); };
+    const at = (h) => { const d = new Date(Date.now() + h * 3600e3); return String(d.getHours()).padStart(2, '0') + '.' + String(d.getMinutes()).padStart(2, '0'); };
+    let etaTxt = '';
+    if (s.soc != null && batt < -20) {
+      const kwhLeft = KAP * Math.max(0, s.soc - FLOOR) / 100;
+      etaTxt = kwhLeft <= 0 ? 'sudah di batas bawah 15%' : 'habis ±' + dur(kwhLeft * 1000 / -batt) + ' (jam ' + at(kwhLeft * 1000 / -batt) + ')';
+    } else if (s.soc != null && batt > 20) {
+      const kwhNeed = KAP * Math.max(0, 100 - s.soc) / 100;
+      etaTxt = kwhNeed <= 0 ? 'sudah penuh' : 'penuh ±' + dur(kwhNeed * 1000 / batt) + ' (jam ' + at(kwhNeed * 1000 / batt) + ')';
+    }
+    eta.textContent = etaTxt; eta.hidden = !etaTxt;
     $('vGrid').textContent = fmt(Math.abs(grid));
     $('sGrid').textContent = grid > 30 ? 'masuk ke rumah' : grid < -20 ? 'keluar ke PLN' : 'hampir nol';
     $('vKwh').textContent = s.soc == null ? '—' : dec(KAP * s.soc / 100);
@@ -468,7 +490,24 @@ details.more[open] summary::after{transform:rotate(-135deg) translateY(-2px)}
     });
   }
 
-  $('refresh').addEventListener('click', load);
+  // tombol Muat ulang: ada tanda saat ditekan, saat memuat, dan saat selesai
+  document.addEventListener('touchstart', () => {}, {passive: true});
+  const rb = $('refresh');
+  rb.addEventListener('pointerdown', () => rb.classList.add('press'));
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => rb.addEventListener(ev, () => rb.classList.remove('press')));
+  let busy = false;
+  rb.addEventListener('click', async () => {
+    if (busy) return;
+    busy = true; rb.disabled = true; rb.classList.remove('done');
+    rb.replaceChildren(); const sp = document.createElement('span'); sp.className = 'spin'; rb.append(sp, 'Memuat');
+    const t0 = Date.now();
+    const ok = await load();
+    await new Promise((r) => setTimeout(r, Math.max(0, 500 - (Date.now() - t0))));
+    rb.textContent = ok ? 'Diperbarui' : 'Gagal';
+    if (ok) rb.classList.add('done');
+    if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) {}
+    setTimeout(() => { rb.textContent = 'Muat ulang'; rb.classList.remove('done'); rb.disabled = false; busy = false; }, 1500);
+  });
   $('keyBtn').addEventListener('click', () => { const v = $('keyIn').value.trim(); if (!v) return; key = v; try { localStorage.setItem('solarKey', v); } catch (e) {} load(); });
   $('keyIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('keyBtn').click(); });
   let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (data) { renderCharts(); renderDays(); } }, 150); });
